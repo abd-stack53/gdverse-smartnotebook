@@ -1,0 +1,53 @@
+name: Build macOS Pro 
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "10.13"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install Legacy Python (macOS 10.9+)
+        run: |
+          curl -O https://www.python.org/ftp/python/3.9.13/python-3.9.13-macosx10.9.pkg
+          sudo installer -pkg python-3.9.13-macosx10.9.pkg -target /
+      - name: Install Dependencies
+        run: |
+          /Library/Frameworks/Python.framework/Versions/3.9/bin/python3 -m pip install --upgrade pip
+          /Library/Frameworks/Python.framework/Versions/3.9/bin/python3 -m pip install \
+            customtkinter \
+            "reportlab==4.0.9" \
+            PyMuPDF==1.22.5 \
+            pillow \
+            pyinstaller
+      - name: Build with PyInstaller
+        run: |
+          /Library/Frameworks/Python.framework/Versions/3.9/bin/python3 -m PyInstaller \
+            -n "GlobalDigiVerse - Digital Planner Studio" \
+            --windowed \
+            --icon="png_icons/gdverse.icns" \
+            --add-data="png_icons:png_icons" \
+            --add-data="Covers:Covers" \
+            --add-data="Montserrat-Regular.ttf:." \
+            --add-data="Montserrat-Bold.ttf:." \
+            --add-data="Montserrat-SemiBold.ttf:." \
+            --add-data="translations.py:." \
+            --hidden-import=translations \
+            --hidden-import=fitz \
+            --collect-all customtkinter \
+            app_mac.py
+      - name: Zip the macOS  Bundle
+        run: |
+          cd dist
+          zip -r "GlobalDigiVerse_Mac.zip" "GlobalDigiVerse - Digital Planner Studio.app"
+      - name: Upload macOS 
+        uses: actions/upload-artifact@v7
+        with:
+          name: GlobalDigiVerse-macOS
+          path: dist/GlobalDigiVerse_Mac.zip
